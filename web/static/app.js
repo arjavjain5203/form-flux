@@ -113,14 +113,11 @@
         if (ep.defaultRamp && !state.giftMode) {
           state.ramp = ep.defaultRamp;
           state.customRamp = "";
-          $("ramp-select").value = state.ramp;
-          $("ramp-custom").value = "";
         }
         resetCamera();
         showLiveStream();
         applyAccent();
         renderEpisodeGrid();
-        renderThemeSwatches();
         updateHud();
         pushStreamConfig(true);
       });
@@ -130,6 +127,7 @@
 
   function renderThemeSwatches() {
     const wrap = $("theme-swatches");
+    if (!wrap) return;
     wrap.innerHTML = "";
     state.themes.forEach((th) => {
       const btn = document.createElement("button");
@@ -148,6 +146,7 @@
 
   function renderRampOptions() {
     const select = $("ramp-select");
+    if (!select) return;
     select.innerHTML = "";
     state.ramps.forEach((r) => {
       const opt = document.createElement("option");
@@ -573,54 +572,19 @@
       }
     });
 
-    // Customization controls
-    $("ramp-select").addEventListener("change", (e) => {
-      state.ramp = e.target.value;
-      state.customRamp = "";
-      $("ramp-custom").value = "";
-      pushStreamConfig(false);
-    });
-    $("ramp-custom").addEventListener("input", (e) => {
-      state.customRamp = e.target.value;
-      pushStreamConfig(false);
-    });
-    $("speed-slider").addEventListener("input", (e) => {
-      state.speed = Number(e.target.value);
-      $("speed-val").textContent = `${state.speed.toFixed(2).replace(/\.00$/, ".0")}×`;
-      pushStreamConfig(false);
-    });
-    $("density-slider").addEventListener("input", (e) => {
-      state.density = Number(e.target.value);
-      $("density-val").textContent = `${state.density.toFixed(2).replace(/\.00$/, ".0")}×`;
-      if (state.episode === "custom") pushStreamConfig(false);
-    });
-    $("build-mode-select").addEventListener("change", (e) => {
-      state.build_mode = e.target.value;
-      if (state.episode === "custom") pushStreamConfig(true);
-    });
-    $("depth-slider").addEventListener("input", (e) => {
-      state.depth = Number(e.target.value);
-      $("depth-val").textContent = state.depth.toFixed(2);
-      if (state.episode === "custom") pushStreamConfig(false);
-    });
-    $("motion-slider").addEventListener("input", (e) => {
-      state.motion = Number(e.target.value);
-      $("motion-val").textContent = state.motion.toFixed(2);
-      if (state.episode === "custom") pushStreamConfig(false);
-    });
-    $("glow-slider").addEventListener("input", (e) => {
-      state.glow = Number(e.target.value);
-      $("glow-val").textContent = state.glow.toFixed(2);
-      if (state.episode === "custom") pushStreamConfig(false);
-    });
-    $("msg-input").addEventListener("input", (e) => {
-      state.message = e.target.value;
-      updateHud();
-    });
-    $("sender-input").addEventListener("input", (e) => {
-      state.sender = e.target.value;
-      updateHud();
-    });
+    // Customize Look controls were removed — guard handlers safely
+    if ($("msg-input")) {
+      $("msg-input").addEventListener("input", (e) => {
+        state.message = e.target.value;
+        updateHud();
+      });
+    }
+    if ($("sender-input")) {
+      $("sender-input").addEventListener("input", (e) => {
+        state.sender = e.target.value;
+        updateHud();
+      });
+    }
     $("btn-create-share").addEventListener("click", generateShareLink);
     $("btn-quick-share").addEventListener("click", () => {
       generateShareLink();
@@ -715,20 +679,8 @@
       }
     }
 
-    $("speed-slider").value = state.speed;
-    $("speed-val").textContent = `${state.speed.toFixed(2).replace(/\.00$/, ".0")}×`;
-    $("density-slider").value = state.density;
-    $("density-val").textContent = `${state.density.toFixed(2).replace(/\.00$/, ".0")}×`;
-    $("build-mode-select").value = state.build_mode;
-    $("depth-slider").value = state.depth;
-    $("depth-val").textContent = state.depth.toFixed(2);
-    $("motion-slider").value = state.motion;
-    $("motion-val").textContent = state.motion.toFixed(2);
-    $("glow-slider").value = state.glow;
-    $("glow-val").textContent = state.glow.toFixed(2);
-    $("msg-input").value = state.message;
-    $("sender-input").value = state.sender;
-    $("ramp-custom").value = state.customRamp;
+    if ($("msg-input")) $("msg-input").value = state.message;
+    if ($("sender-input")) $("sender-input").value = state.sender;
 
     renderRampOptions();
     renderEpisodeGrid();

@@ -141,6 +141,15 @@ class Studio:
         tones = np.concatenate([ep.tones()[p.name].reshape(-1)
                                 for p in ep.parts])
         self.tone = text.gather(tones[:, None])[:, 0]
+        raw_rgb = ep.rgb_colors()
+        if raw_rgb is not None:
+            flat_rgb = np.concatenate([raw_rgb[p.name].reshape(-1, 3)
+                                       for p in ep.parts])
+            self.glyph_rgb = text.gather(flat_rgb).astype("f4")
+            self.use_rgb = 1.0
+        else:
+            self.glyph_rgb = np.zeros((text.count, 3), dtype="f4")
+            self.use_rgb = 0.0
         self.gain = np.array([p.lift for p in ep.parts])[text.part]
         self.release = ep.releases(text, rng)
         # each row quotes the line of code active when it is typed
@@ -298,7 +307,7 @@ class Studio:
         alive = (alpha > 0.004) & (k > 0)
         rows = np.column_stack([
             pos, T, N, text.scale, self.chars, text.part, alpha,
-            loose, self.seed, tone, gain])
+            loose, self.seed, tone, gain, self.glyph_rgb])
         return rows[alive]
 
     def cast_shadows(self, pose, t):
@@ -351,6 +360,7 @@ class Studio:
                   u_gloss=self.each("gloss"), u_swap=self.episode.swap,
                   u_ramped=self.each("ramp"), u_life=self.episode.sparkle,
                   u_hollow=float(self.episode.hollow),
+                  u_use_rgb=self.use_rgb,
                   u_ramp=glyphs.layer(self._ramp8(self.episode.ramp_chars)),
                   u_dense=glyphs.layer(glyphs.DENSE),
                   u_sparse=glyphs.layer(glyphs.SPARSE))

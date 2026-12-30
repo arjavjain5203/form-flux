@@ -44,20 +44,25 @@ RAMPS = {
 }
 
 
-def load_heightfield(image_path, cols=110, max_rows=140):
-    """Load an image into a normalized luminance grid [rows, cols]."""
+def load_image_fields(image_path, cols=110, max_rows=140):
+    """Load an image into normalized luminance[rows, cols] and true RGB[rows, cols, 3]."""
     img = Image.open(image_path)
-    img = ImageOps.exif_transpose(img).convert("L")
+    img = ImageOps.exif_transpose(img).convert("RGB")
     w, h = img.size
     aspect = h / max(w, 1)
-    # Match vertical portrait aspect cleanly inside the 1080x1920 frame
     rows = int(np.clip(round(cols * aspect), 48, max_rows))
     img = img.resize((cols, rows), Image.Resampling.LANCZOS)
-    lum = np.asarray(img, dtype=np.float32) / 255.0
-    # Slight contrast stretch so ASCII depth reads clearly
+    rgb = np.asarray(img, dtype=np.float32) / 255.0
+    lum = 0.2126 * rgb[..., 0] + 0.7152 * rgb[..., 1] + 0.0722 * rgb[..., 2]
     lo, hi = np.percentile(lum, [2, 98])
     if hi - lo > 1e-3:
         lum = np.clip((lum - lo) / (hi - lo), 0.0, 1.0)
+    return lum, rgb
+
+
+def load_heightfield(image_path, cols=110, max_rows=140):
+    """Load an image into a normalized luminance grid [rows, cols]."""
+    lum, _ = load_image_fields(image_path, cols=cols, max_rows=max_rows)
     return lum
 
 
@@ -123,12 +128,14 @@ class CustomImage(Episode):
         ]
 
         if image_path and pathlib.Path(image_path).exists():
-            lum = load_heightfield(image_path)
+            lum, rgb = load_image_fields(image_path)
+            self.img_rgb = np.transpose(np.flipud(rgb), (1, 0, 2)).astype(np.float32)
         else:
             # Fallback procedural radial sculpture when no image is supplied
             y, x = np.mgrid[-1:1:120j, -1:1:100j]
             r = np.sqrt(x * x + y * y)
             lum = np.clip(0.55 + 0.45 * np.cos(r * 7.5) * np.exp(-r * 1.1), 0.0, 1.0)
+            self.img_rgb = None
 
         self.lum = np.flipud(lum).T.astype(np.float32)
         self.base_sheet = build_relief_sheet(lum, depth=self.depth)
@@ -163,6 +170,11 @@ class CustomImage(Episode):
 
     def tones(self):
         return {"surface": self.lum[None, ...].astype(np.float32)}
+
+    def rgb_colors(self):
+        if self.img_rgb is None:
+            return None
+        return {"surface": self.img_rgb[None, ...]}
 
     def finish(self, t, gain, loose):
         # Subtle breathing luminance across the whole frame
