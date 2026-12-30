@@ -123,21 +123,21 @@ void main() {
 
 def _create_gl_context():
     """Create a headless OpenGL 4.1 context (uses EGL when no X display exists)."""
-    prefer_egl = (
+    headless = (
         not os.environ.get("DISPLAY")
         or os.environ.get("EGL_PLATFORM") == "surfaceless"
         or os.environ.get("LIBGL_ALWAYS_SOFTWARE") == "1"
     )
-    attempts = (
-        ({"backend": "egl"}, {}) if prefer_egl else ({}, {"backend": "egl"})
-    )
-    last_err = None
+    attempts = ({"backend": "egl"},) if headless else ({}, {"backend": "egl"})
+    errors = []
     for kwargs in attempts:
         try:
             return moderngl.create_standalone_context(require=410, **kwargs)
         except Exception as exc:
-            last_err = exc
-    raise last_err
+            backend = kwargs.get("backend", "default")
+            errors.append(f"{backend}: {exc}")
+    details = "; ".join(errors)
+    raise RuntimeError(f"Could not create an OpenGL 4.1 context ({details})")
 
 
 class Studio:
