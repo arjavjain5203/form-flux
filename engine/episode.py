@@ -1,7 +1,7 @@
 """What an episode must provide. The engine does everything else."""
 import numpy as np
 
-from .glyphs import SYMBOLS
+from .glyphs import RAMP, SYMBOLS
 from .lighting import Lights
 
 
@@ -20,6 +20,7 @@ class Episode:
     formed = False          # True: complete from the very first frame
     settle = (0.45, 0.80)   # when a new surface starts hiding things
     symbols = SYMBOLS       # kept from the code, with letters and digits
+    ramp_chars = RAMP       # 8-step shade-to-light ramp for Part.ramp
     swap = (0.62, -1.0)     # lower: more characters become @#% or +=<
     sparkle = 1.0           # sparkle and re-typed characters, 0 = none
     hollow = 1.0            # reach of the shade inside folds

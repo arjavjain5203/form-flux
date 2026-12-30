@@ -311,7 +311,7 @@ class Studio:
                   u_gloss=self.each("gloss"), u_swap=self.episode.swap,
                   u_ramped=self.each("ramp"), u_life=self.episode.sparkle,
                   u_hollow=float(self.episode.hollow),
-                  u_ramp=glyphs.layer(glyphs.RAMP),
+                  u_ramp=glyphs.layer(self._ramp8(self.episode.ramp_chars)),
                   u_dense=glyphs.layer(glyphs.DENSE),
                   u_sparse=glyphs.layer(glyphs.SPARSE))
         if len(letters):
@@ -365,6 +365,15 @@ class Studio:
         flat[:len(self.episode.parts)] = [
             getattr(p, name) for p in self.episode.parts]
         return flat
+
+    @staticmethod
+    def _ramp8(chars):
+        """Resample any ASCII ramp string to the 8 slots the shader uses."""
+        s = chars or glyphs.RAMP
+        if len(s) == 8:
+            return s
+        idx = np.round(np.linspace(0, len(s) - 1, 8)).astype(int)
+        return "".join(s[i] for i in idx)
 
     @staticmethod
     def send(program, **uniforms):

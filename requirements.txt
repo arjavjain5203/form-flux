@@ -3,3 +3,6 @@ scipy
 moderngl
 Pillow
 imageio-ffmpeg
+fastapi
+uvicorn[standard]
+python-multipart

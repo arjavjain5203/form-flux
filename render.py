@@ -11,7 +11,8 @@ from engine.renderer import HEIGHT, WIDTH, Studio
 
 EPISODES = {"rose": "Rose", "butterfly": "Butterfly",
             "watch": "Watch", "cherry": "CherryTree",
-            "astronaut": "Astronaut", "bouquet": "Bouquet"}
+            "astronaut": "Astronaut", "bouquet": "Bouquet",
+            "custom": "CustomImage"}
 
 
 def main():
@@ -20,9 +21,25 @@ def main():
     ap.add_argument("--still", type=float, nargs="+",
                     help="save PNG frames at these seconds instead")
     ap.add_argument("--out", default="out")
+    ap.add_argument("--image", default=None,
+                    help="image path for the custom episode")
+    ap.add_argument("--theme", default="cyber",
+                    help="color theme for the custom episode")
+    ap.add_argument("--ramp", default="standard",
+                    help="ASCII ramp name or custom characters for the custom episode")
+    ap.add_argument("--density", type=float, default=1.0,
+                    help="glyph density multiplier for the custom episode")
+    ap.add_argument("--speed", type=float, default=1.0,
+                    help="animation speed multiplier for the custom episode")
     args = ap.parse_args()
     module = importlib.import_module(f"episodes.{args.episode}")
-    studio = Studio(getattr(module, EPISODES[args.episode])())
+    cls = getattr(module, EPISODES[args.episode])
+    if args.episode == "custom":
+        episode = cls(image_path=args.image, theme=args.theme,
+                      ramp=args.ramp, density=args.density, speed=args.speed)
+    else:
+        episode = cls()
+    studio = Studio(episode)
     out = pathlib.Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     print(f"{studio.text.count:,} glyphs")
