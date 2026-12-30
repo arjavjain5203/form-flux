@@ -18,6 +18,7 @@ Every character visible on screen is a real character from the source code that 
 | `cherry` | `CherryTree` | `object_001` | 20 s | Formed from frame 1 | [`episodes/cherry.py`](episodes/cherry.py) |
 | `astronaut` | `Astronaut` | `OBJECT_005 // THE LOST ASTRONAUT` | 20 s | Formed + pixel backdrop | [`episodes/astronaut.py`](episodes/astronaut.py) |
 | `bouquet` | `Bouquet` | `OBJECT_006 // THE DIGITAL BOUQUET` | 15 s | Formed + light-ramp ASCII | [`episodes/bouquet.py`](episodes/bouquet.py) |
+| `custom` | `CustomImage` | `custom` | 15 s | Uploaded image → 3D ASCII relief | [`episodes/custom.py`](episodes/custom.py) |
 
 ---
 
@@ -94,6 +95,28 @@ uv run render.py rose --still 9.5 12
 ```
 
 Saves `out/rose_09.50.png` and `out/rose_12.00.png`.
+
+### Render a custom uploaded image (CLI)
+
+```bash
+uv run render.py custom --image path/to/photo.jpg --theme sakura --ramp standard --density 1.0 --speed 1.0
+```
+
+### Web Studio (Interactive Browser App)
+
+Launch the hybrid FastAPI web studio to browse and preview every sculpture in the browser, customize themes/ramps/speed/density, share personalized Gift View links, and upload any image to animate in 3D ASCII:
+
+```bash
+uv run uvicorn web.server:app --reload
+```
+
+Then open `http://127.0.0.1:8000` in your browser.
+
+- **Choose any sculpture:** Switch between all 6 built-in episodes plus **Custom Image**.
+- **Customize live:** Pick a color theme, ASCII character ramp (preset or custom), animation speed, and glyph density.
+- **Share with loved ones:** Add an optional dedication message and sender name to generate a `/share/<id>` link that opens directly in clean **Gift View** mode.
+- **Upload & animate an image:** Drop or select a PNG, JPEG, or WebP photo for instant live 3D ASCII depth-relief animation and backend MP4 export.
+- **Export:** Record a `.webm` clip directly from the browser (`MediaRecorder`) or trigger a full 1080×1920 H.264 `.mp4` render via the OpenGL backend (`moderngl`).
 
 ### CLI options
 
