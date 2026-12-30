@@ -169,11 +169,14 @@ LIVE_STATE = {
         "zoom": 1.0,
     },
     "playing": True,
+    "loop": True,
+    "finished": False,
     "restart": False,
     "t": 0.0,
     "duration": 15.0,
     "config_version": 1,
     "frame_seq": 0,
+    "cam_dirty": False,
     "latest_jpeg": None,
     "error": None,
 }
@@ -228,10 +231,16 @@ def _live_gl_worker():
             cfg = dict(LIVE_STATE["config"])
             cam = dict(LIVE_STATE["camera"])
             playing = LIVE_STATE["playing"]
+            loop = LIVE_STATE["loop"]
+            finished = LIVE_STATE["finished"]
+            cam_dirty = LIVE_STATE["cam_dirty"]
+            LIVE_STATE["cam_dirty"] = False
             restart = LIVE_STATE["restart"]
             LIVE_STATE["restart"] = False
             if restart:
                 LIVE_STATE["t"] = 0.0
+                LIVE_STATE["finished"] = False
+                finished = False
             cur_t = LIVE_STATE["t"]
 
         if ver != current_version or studio is None:
@@ -249,8 +258,10 @@ def _live_gl_worker():
                 with LIVE_LOCK:
                     LIVE_STATE["duration"] = float(episode.duration)
                     LIVE_STATE["t"] = 0.0
+                    LIVE_STATE["finished"] = False
                     LIVE_STATE["error"] = None
                     cur_t = 0.0
+                    finished = False
             except Exception as exc:
                 with LIVE_LOCK:
                     LIVE_STATE["error"] = str(exc)
@@ -258,12 +269,28 @@ def _live_gl_worker():
                 time.sleep(0.5)
                 continue
 
+        # Once constructed in play-once (share) mode, hold on the final frame without re-rendering
+        if finished and not cam_dirty:
+            time.sleep(0.15)
+            last_time = time.monotonic()
+            continue
+
         now = time.monotonic()
         dt = min(now - last_time, 0.25)
         last_time = now
         speed = float(cfg.get("speed", 1.0))
-        if playing:
-            cur_t = (cur_t + dt * speed) % max(float(studio.episode.duration), 0.1)
+        dur = max(float(studio.episode.duration), 0.1)
+        just_finished = False
+        if playing and not finished:
+            next_t = cur_t + dt * speed
+            if loop:
+                cur_t = next_t % dur
+            else:
+                if next_t >= dur:
+                    cur_t = dur
+                    just_finished = True
+                else:
+                    cur_t = next_t
 
         try:
             rgb = studio.render_time(cur_t, camera_override=cam)
@@ -275,6 +302,9 @@ def _live_gl_worker():
             jpeg = buf.getvalue()
             with LIVE_LOCK:
                 LIVE_STATE["t"] = cur_t
+                if just_finished:
+                    LIVE_STATE["finished"] = True
+                    LIVE_STATE["playing"] = False
                 LIVE_STATE["latest_jpeg"] = jpeg
                 LIVE_STATE["frame_seq"] += 1
                 LIVE_STATE["error"] = None
@@ -381,6 +411,7 @@ class StreamConfigRequest(BaseModel):
     glow: float = Field(default=0.24, ge=0.05, le=0.6)
     message: str = Field(default="", max_length=160)
     image_id: Optional[str] = None
+    loop: bool = True
 
 
 class RenderRequest(BaseModel):
@@ -502,6 +533,10 @@ def set_stream_config(req: StreamConfigRequest):
         return JSONResponse(status_code=503, content={"detail": engine["reason"]})
     with LIVE_LOCK:
         LIVE_STATE["config"] = req.model_dump()
+        LIVE_STATE["loop"] = bool(req.loop)
+        LIVE_STATE["finished"] = False
+        LIVE_STATE["playing"] = True
+        LIVE_STATE["t"] = 0.0
         LIVE_STATE["config_version"] += 1
         LIVE_STATE["error"] = None
     _ensure_live_worker()
@@ -512,6 +547,7 @@ def set_stream_config(req: StreamConfigRequest):
 def update_camera(req: CameraUpdate):
     with LIVE_LOCK:
         cam = LIVE_STATE["camera"]
+        LIVE_STATE["cam_dirty"] = True
         if req.reset:
             cam.update({"yaw": 0.0, "pitch": 0.0, "pan_x": 0.0, "pan_y": 0.0, "zoom": 1.0})
         else:
@@ -549,6 +585,8 @@ def stream_status():
     with LIVE_LOCK:
         return {
             "playing": LIVE_STATE["playing"],
+            "finished": LIVE_STATE["finished"],
+            "loop": LIVE_STATE["loop"],
             "t": round(LIVE_STATE["t"], 2),
             "duration": LIVE_STATE["duration"],
             "frame_seq": LIVE_STATE["frame_seq"],

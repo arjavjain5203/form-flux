@@ -170,6 +170,8 @@
     state.showingMp4 = true;
     const player = $("mp4-player");
     player.src = url;
+    player.loop = !state.giftMode;
+    player.controls = !state.giftMode;
     player.classList.remove("hidden");
     streamImg.classList.add("hidden");
     $("stream-loading").classList.add("hidden");
@@ -210,6 +212,7 @@
             glow: state.glow,
             message: state.message.trim(),
             image_id: state.imageId,
+            loop: !state.giftMode,
           }),
         });
       } catch (err) {
@@ -470,7 +473,10 @@
   function setGiftMode(enabled) {
     state.giftMode = enabled;
     document.body.classList.toggle("gift-mode", enabled);
-    $("gift-exit-bar").classList.toggle("hidden", !enabled);
+    $("gift-exit-bar").classList.toggle("hidden", true);
+    const player = $("mp4-player");
+    player.loop = !enabled;
+    player.controls = !enabled;
   }
 
   function bindEvents() {
@@ -630,7 +636,10 @@
         $("share-url").select();
       }
     });
-    $("btn-gift-view").addEventListener("click", () => setGiftMode(true));
+    $("btn-gift-view").addEventListener("click", () => {
+      setGiftMode(true);
+      pushStreamConfig(true);
+    });
     $("btn-exit-gift").addEventListener("click", () => setGiftMode(false));
     $("btn-render-mp4").addEventListener("click", startMp4Render);
 
