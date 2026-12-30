@@ -7,6 +7,8 @@ services:
     healthCheckPath: /api/health
     autoDeploy: true
     envVars:
+      - key: EGL_PLATFORM
+        value: "surfaceless"
       - key: LIBGL_ALWAYS_SOFTWARE
         value: "1"
       - key: MESA_GL_VERSION_OVERRIDE

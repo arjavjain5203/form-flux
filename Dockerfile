@@ -3,6 +3,7 @@ FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PORT=8000 \
+    EGL_PLATFORM=surfaceless \
     LIBGL_ALWAYS_SOFTWARE=1 \
     MESA_GL_VERSION_OVERRIDE=4.1 \
     MESA_GLSL_VERSION_OVERRIDE=410
@@ -11,6 +12,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # and Pillow/FFmpeg runtime support on Render (no GPU / no X display).
 RUN apt-get update && apt-get install -y --no-install-recommends \
     libegl1 \
+    libegl-mesa0 \
     libgl1 \
     libgl1-mesa-dri \
     libgles2 \
