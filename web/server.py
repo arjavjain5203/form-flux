@@ -269,28 +269,22 @@ def _live_gl_worker():
                 time.sleep(0.5)
                 continue
 
-        # Once constructed in play-once (share) mode, hold on the final frame without re-rendering
-        if finished and not cam_dirty:
-            time.sleep(0.15)
-            last_time = time.monotonic()
-            continue
-
+        # Once constructed in play-once (share) mode, keep animating continuously
+        # past `duration` so nothing restarts/rebuilds and nothing freezes.
         now = time.monotonic()
         dt = min(now - last_time, 0.25)
         last_time = now
         speed = float(cfg.get("speed", 1.0))
         dur = max(float(studio.episode.duration), 0.1)
-        just_finished = False
-        if playing and not finished:
+        if playing:
             next_t = cur_t + dt * speed
             if loop:
                 cur_t = next_t % dur
             else:
-                if next_t >= dur:
-                    cur_t = dur
-                    just_finished = True
-                else:
-                    cur_t = next_t
+                cur_t = next_t
+                if cur_t >= dur:
+                    with LIVE_LOCK:
+                        LIVE_STATE["finished"] = True
 
         try:
             rgb = studio.render_time(cur_t, camera_override=cam)
@@ -302,9 +296,6 @@ def _live_gl_worker():
             jpeg = buf.getvalue()
             with LIVE_LOCK:
                 LIVE_STATE["t"] = cur_t
-                if just_finished:
-                    LIVE_STATE["finished"] = True
-                    LIVE_STATE["playing"] = False
                 LIVE_STATE["latest_jpeg"] = jpeg
                 LIVE_STATE["frame_seq"] += 1
                 LIVE_STATE["error"] = None
