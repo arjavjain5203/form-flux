@@ -198,6 +198,10 @@ def _build_episode_from_config(cfg: dict):
             speed=float(cfg.get("speed", 1.0)),
             title=cfg.get("message") or "custom",
             message=cfg.get("message") or "",
+            build_mode=cfg.get("build_mode", "scratch"),
+            depth=float(cfg.get("depth", 0.38)),
+            motion=float(cfg.get("motion", 0.22)),
+            glow=float(cfg.get("glow", 0.24)),
         )
     else:
         episode = cls()
@@ -337,6 +341,10 @@ class ShareRequest(BaseModel):
     ramp: str = "standard"
     density: float = Field(default=1.0, ge=0.5, le=1.8)
     speed: float = Field(default=1.0, ge=0.25, le=2.5)
+    build_mode: str = "scratch"
+    depth: float = Field(default=0.38, ge=0.05, le=0.9)
+    motion: float = Field(default=0.22, ge=0.0, le=0.5)
+    glow: float = Field(default=0.24, ge=0.05, le=0.6)
     message: str = Field(default="", max_length=160)
     sender: str = Field(default="", max_length=60)
     image_id: Optional[str] = None
@@ -367,6 +375,10 @@ class StreamConfigRequest(BaseModel):
     ramp: str = "standard"
     density: float = Field(default=1.0, ge=0.5, le=1.8)
     speed: float = Field(default=1.0, ge=0.25, le=2.5)
+    build_mode: str = "scratch"
+    depth: float = Field(default=0.38, ge=0.05, le=0.9)
+    motion: float = Field(default=0.22, ge=0.0, le=0.5)
+    glow: float = Field(default=0.24, ge=0.05, le=0.6)
     message: str = Field(default="", max_length=160)
     image_id: Optional[str] = None
 
@@ -377,6 +389,10 @@ class RenderRequest(BaseModel):
     ramp: str = "standard"
     density: float = Field(default=1.0, ge=0.5, le=1.8)
     speed: float = Field(default=1.0, ge=0.25, le=2.5)
+    build_mode: str = "scratch"
+    depth: float = Field(default=0.38, ge=0.05, le=0.9)
+    motion: float = Field(default=0.22, ge=0.0, le=0.5)
+    glow: float = Field(default=0.24, ge=0.05, le=0.6)
     message: str = Field(default="", max_length=160)
     image_id: Optional[str] = None
     yaw: float = 0.0

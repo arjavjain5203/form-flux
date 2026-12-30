@@ -104,11 +104,17 @@ class CustomImage(Episode):
                     ambient=0.34, rim=0.50, through=0.18, span=2.4)
 
     def __init__(self, image_path=None, theme="cyber", ramp="standard",
-                 density=1.0, speed=1.0, title="custom", message=""):
+                 density=1.0, speed=1.0, title="custom", message="",
+                 build_mode="scratch", depth=0.38, motion=0.22, glow=0.24):
         self.title = title or "custom"
         self.message = message or ""
+        self.build_mode = "scratch" if build_mode == "scratch" else "formed"
+        self.formed = self.build_mode == "formed"
         self.speed = float(np.clip(speed, 0.25, 2.5))
         self.density = float(np.clip(density, 0.5, 1.8))
+        self.depth = float(np.clip(depth, 0.05, 0.9))
+        self.motion = float(np.clip(motion, 0.0, 0.5))
+        self.glow = float(np.clip(glow, 0.05, 0.6))
         self.palette = dict(THEMES.get(theme, DEFAULT_PALETTE))
         self.ramp_chars = RAMPS.get(ramp, ramp if len(ramp) >= 2 else RAMPS["standard"])
         self.parts = [
@@ -125,7 +131,7 @@ class CustomImage(Episode):
             lum = np.clip(0.55 + 0.45 * np.cos(r * 7.5) * np.exp(-r * 1.1), 0.0, 1.0)
 
         self.lum = np.flipud(lum).T.astype(np.float32)
-        self.base_sheet = build_relief_sheet(lum)
+        self.base_sheet = build_relief_sheet(lum, depth=self.depth)
 
     def cues(self):
         return [
@@ -135,10 +141,25 @@ class CustomImage(Episode):
         ]
 
     def pose(self, t):
-        return {"surface": animate_relief(self.base_sheet, self.lum, t, speed=self.speed)}
+        return {
+            "surface": animate_relief(
+                self.base_sheet, self.lum, t,
+                speed=self.speed, motion=self.motion,
+            )
+        }
 
     def births(self):
-        return {"surface": np.zeros(self.base_sheet.shape[:3], dtype=np.float32)}
+        shape = self.base_sheet.shape[:3]
+        if self.formed:
+            return {"surface": np.zeros(shape, dtype=np.float32)}
+        # Build from scratch: characters type & fly in from bottom-center outward
+        _, nu, nv = shape
+        u = np.linspace(-1.0, 1.0, nu)[:, None]
+        v = np.linspace(0.0, 1.0, nv)[None, :]
+        dist = np.sqrt((u * 0.85) ** 2 + (v * 0.65) ** 2)
+        dist = (dist - dist.min()) / max(float(dist.max() - dist.min()), 1e-6)
+        birth_grid = 0.25 + dist * 6.5
+        return {"surface": birth_grid[None, ...].astype(np.float32)}
 
     def tones(self):
         return {"surface": self.lum[None, ...].astype(np.float32)}

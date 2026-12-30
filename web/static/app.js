@@ -14,6 +14,10 @@
     customRamp: "",
     speed: 1.0,
     density: 1.0,
+    build_mode: "scratch",
+    depth: 0.38,
+    motion: 0.22,
+    glow: 0.24,
     message: "",
     sender: "",
     imageId: null,
@@ -200,6 +204,10 @@
             ramp: state.customRamp.trim() || state.ramp,
             density: state.density,
             speed: state.speed,
+            build_mode: state.build_mode,
+            depth: state.depth,
+            motion: state.motion,
+            glow: state.glow,
             message: state.message.trim(),
             image_id: state.imageId,
           }),
@@ -333,6 +341,10 @@
           ramp: state.customRamp.trim() || state.ramp,
           density: state.density,
           speed: state.speed,
+          build_mode: state.build_mode,
+          depth: state.depth,
+          motion: state.motion,
+          glow: state.glow,
           message: state.message.trim(),
           sender: state.sender.trim(),
           image_id: state.imageId,
@@ -378,6 +390,10 @@
           ramp: state.customRamp.trim() || state.ramp,
           density: state.density,
           speed: state.speed,
+          build_mode: state.build_mode,
+          depth: state.depth,
+          motion: state.motion,
+          glow: state.glow,
           message: state.message.trim(),
           image_id: state.imageId,
           ...state.camera,
@@ -431,6 +447,10 @@
     }
     if (cfg.speed) state.speed = Math.max(0.25, Math.min(2.5, Number(cfg.speed)));
     if (cfg.density) state.density = Math.max(0.6, Math.min(1.6, Number(cfg.density)));
+    if (cfg.build_mode) state.build_mode = cfg.build_mode === "formed" ? "formed" : "scratch";
+    if (cfg.depth !== undefined && cfg.depth !== null) state.depth = Math.max(0.08, Math.min(0.85, Number(cfg.depth)));
+    if (cfg.motion !== undefined && cfg.motion !== null) state.motion = Math.max(0.0, Math.min(0.45, Number(cfg.motion)));
+    if (cfg.glow !== undefined && cfg.glow !== null) state.glow = Math.max(0.05, Math.min(0.55, Number(cfg.glow)));
     if (cfg.message) state.message = cfg.message;
     if (cfg.sender) state.sender = cfg.sender;
     if (cfg.image_id) {
@@ -568,6 +588,25 @@
       $("density-val").textContent = `${state.density.toFixed(2).replace(/\.00$/, ".0")}×`;
       if (state.episode === "custom") pushStreamConfig(false);
     });
+    $("build-mode-select").addEventListener("change", (e) => {
+      state.build_mode = e.target.value;
+      if (state.episode === "custom") pushStreamConfig(true);
+    });
+    $("depth-slider").addEventListener("input", (e) => {
+      state.depth = Number(e.target.value);
+      $("depth-val").textContent = state.depth.toFixed(2);
+      if (state.episode === "custom") pushStreamConfig(false);
+    });
+    $("motion-slider").addEventListener("input", (e) => {
+      state.motion = Number(e.target.value);
+      $("motion-val").textContent = state.motion.toFixed(2);
+      if (state.episode === "custom") pushStreamConfig(false);
+    });
+    $("glow-slider").addEventListener("input", (e) => {
+      state.glow = Number(e.target.value);
+      $("glow-val").textContent = state.glow.toFixed(2);
+      if (state.episode === "custom") pushStreamConfig(false);
+    });
     $("msg-input").addEventListener("input", (e) => {
       state.message = e.target.value;
       updateHud();
@@ -671,6 +710,13 @@
     $("speed-val").textContent = `${state.speed.toFixed(2).replace(/\.00$/, ".0")}×`;
     $("density-slider").value = state.density;
     $("density-val").textContent = `${state.density.toFixed(2).replace(/\.00$/, ".0")}×`;
+    $("build-mode-select").value = state.build_mode;
+    $("depth-slider").value = state.depth;
+    $("depth-val").textContent = state.depth.toFixed(2);
+    $("motion-slider").value = state.motion;
+    $("motion-val").textContent = state.motion.toFixed(2);
+    $("glow-slider").value = state.glow;
+    $("glow-val").textContent = state.glow.toFixed(2);
     $("msg-input").value = state.message;
     $("sender-input").value = state.sender;
     $("ramp-custom").value = state.customRamp;
